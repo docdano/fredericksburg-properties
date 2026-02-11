@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fredericksburg TX Property Analysis Report</title>
+
+    <!-- Leaflet CSS for embedded map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        /* Header */
+        .report-header {
+            text-align: center;
+            margin-bottom: 48px;
+            padding-bottom: 32px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .report-header h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #0f172a;
+        }
+
+        .report-header .subtitle {
+            font-size: 1.125rem;
+            color: #64748b;
+            margin-bottom: 16px;
+        }
+
+        .report-header .date {
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+
+        /* Map Section */
+        .map-section {
+            margin-bottom: 48px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: #3b82f6;
+            border-radius: 2px;
+        }
+
+        #map {
+            width: 100%;
+            height: 500px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        .map-legend-inline {
+            display: flex;
+            gap: 24px;
+            margin-top: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.875rem;
+            color: #64748b;
+        }
+
+        .legend-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        /* Executive Summary */
+        .summary-box {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            color: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 48px;
+        }
+
+        .summary-box h2 {
+            font-size: 1.25rem;
+            margin-bottom: 12px;
+        }
+
+        .summary-box p {
+            font-size: 1rem;
+            opacity: 0.95;
+        }
+
+        .summary-box .highlight {
+            font-weight: 600;
+            text-decoration: underline;
+        }
+
+        /* Property Cards */
+        .property-grid {
+            display: grid;
+            gap: 24px;
+        }
+
+        .property-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        .property-card.recommended {
+            border: 2px solid #22c55e;
+            position: relative;
+        }
+
+        .property-card.recommended::before {
+            content: '★ TOP PICK';
+            position: absolute;
+            top: -12px;
+            right: 16px;
+            background: #22c55e;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .property-card.str {
+            border-left: 4px solid #ef4444;
+        }
+
+        .property-card.str::after {
+            content: 'Active STR';
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: #fef2f2;
+            color: #dc2626;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .property-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .property-name {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .property-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #22c55e;
+        }
+
+        .property-specs {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+
+        .property-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .detail-label {
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+
+        .detail-value {
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+
+        .detail-value.good {
+            color: #22c55e;
+        }
+
+        .detail-value.caution {
+            color: #f59e0b;
+        }
+
+        .detail-value.bad {
+            color: #ef4444;
+        }
+
+        .property-notes {
+            padding: 12px 16px;
+            background: #fef3c7;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            color: #92400e;
+            margin-bottom: 16px;
+        }
+
+        .property-notes.recommended {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .property-links {
+            display: flex;
+            gap: 12px;
+        }
+
+        .property-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: #3b82f6;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .property-link:hover {
+            background: #2563eb;
+        }
+
+        .property-link.secondary {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .property-link.secondary:hover {
+            background: #e2e8f0;
+        }
+
+        /* STR Section */
+        .str-section {
+            margin-top: 48px;
+            padding: 24px;
+            background: #fef2f2;
+            border-radius: 12px;
+            border: 1px solid #fecaca;
+        }
+
+        .str-section h2 {
+            color: #dc2626;
+            margin-bottom: 16px;
+            font-size: 1.25rem;
+        }
+
+        .str-section p {
+            color: #7f1d1d;
+            font-size: 0.9375rem;
+            margin-bottom: 8px;
+        }
+
+        /* Ranking Table */
+        .ranking-section {
+            margin-top: 48px;
+        }
+
+        .ranking-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        .ranking-table th {
+            background: #0f172a;
+            color: white;
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .ranking-table td {
+            padding: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.875rem;
+        }
+
+        .ranking-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .ranking-table tr:hover {
+            background: #f8fafc;
+        }
+
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            font-weight: 700;
+            font-size: 0.875rem;
+        }
+
+        .rank-1 {
+            background: #22c55e;
+            color: white;
+        }
+
+        .rank-2 {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .rank-3 {
+            background: #8b5cf6;
+            color: white;
+        }
+
+        .rank-4, .rank-5 {
+            background: #e2e8f0;
+            color: #64748b;
+        }
+
+        /* Footer */
+        .report-footer {
+            margin-top: 48px;
+            padding-top: 24px;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.875rem;
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: white;
+            }
+            .container {
+                max-width: 100%;
+                padding: 20px;
+            }
+            #map {
+                height: 400px;
+            }
+            .property-link {
+                background: #f1f5f9 !important;
+                color: #475569 !important;
+            }
+        }
+
+        /* Custom marker styles for map */
+        .custom-marker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .marker-property { background: #3b82f6; }
+        .marker-str { background: #ef4444; }
+        .marker-recommended { background: #22c55e; }
+        .marker-downtown { background: #8b5cf6; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="report-header">
+            <h1>Fredericksburg TX Property Analysis</h1>
+            <p class="subtitle">Comprehensive analysis of 5 properties for sale</p>
+            <p class="date">Generated February 11, 2026</p>
+        </div>
+
+        <!-- Map Section -->
+        <section class="map-section">
+            <h2 class="section-title">Property Locations</h2>
+            <div id="map"></div>
+            <div class="map-legend-inline">
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #22c55e;"></div>
+                    <span>Top Pick (611 N Adams)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #3b82f6;"></div>
+                    <span>Standard Property</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #ef4444;"></div>
+                    <span>Active STR</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #8b5cf6;"></div>
+                    <span>Downtown Center</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Executive Summary -->
+        <div class="summary-box">
+            <h2>★ Recommendation: 611 N Adams St</h2>
+            <p>
+                Based on your requirements (guest bedroom, home office, workshop potential, walking distance to downtown),
+                <span class="highlight">611 N Adams St at $544,900</span> is the clear top choice. It's priced below appraised value,
+                has been on market 634 days (strong negotiation position), explicitly mentions room for a workshop, and is only
+                6 minutes walk from downtown. The corner lot provides privacy and expansion potential.
+            </p>
+        </div>
+
+        <!-- Property Cards -->
+        <section class="property-grid">
+            <h2 class="section-title">Property Details</h2>
+
+            <!-- 611 N Adams - RECOMMENDED -->
+            <div class="property-card recommended" style="position: relative;">
+                <div class="property-header">
+                    <div>
+                        <h3 class="property-name">611 N Adams St</h3>
+                        <div class="property-specs">
+                            <span>3 bed</span>
+                            <span>•</span>
+                            <span>2 bath</span>
+                            <span>•</span>
+                            <span>1,600 sqft</span>
+                            <span>•</span>
+                            <span>0.19 acres</span>
+                        </div>
+                    </div>
+                    <div class="property-price">$544,900</div>
+                </div>
+                <div class="property-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Price/sqft</span>
+                        <span class="detail-value">$341</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Walk to Downtown</span>
+                        <span class="detail-value good">6 min</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Days on Market</span>
+                        <span class="detail-value good">634 days</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">STR Status</span>
+                        <span class="detail-value good">Not an STR</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Workshop</span>
+                        <span class="detail-value good">Room in backyard</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Year Built</span>
+                        <span class="detail-value">1945</span>
+                    </div>
+                </div>
+                <div class="property-notes recommended">
+                    <strong>Why This is the Top Pick:</strong> Priced BELOW appraised value. Large corner lot with mature trees.
+                    Listing explicitly mentions "room in backyard for guest house or workshop." New Anderson windows and fresh paint.
+                    634 days on market = motivated seller = negotiation opportunity. Kuper Sotheby's listing.
+                </div>
+                <div class="property-links">
+                    <a href="https://www.zillow.com/homedetails/611-N-Adams-St-Fredericksburg-TX-78624/82687024_zpid/" target="_blank" class="property-link">View on Zillow</a>
+                    <a href="https://www.compass.com/homedetails/611-N-Adams-St-Fredericksburg-TX-78624/1D5F1Q_pid/" target="_blank" class="property-link secondary">View on Compass</a>
+                </div>
+            </div>
+
+            <!-- 333 W Burbank - STR -->
+            <div class="property-card str" style="position: relative;">
+                <div class="property-header">
+                    <div>
+                        <h3 class="property-name">333 W Burbank St</h3>
+                        <div class="property-specs">
+                            <span>3 bed</span>
+                            <span>•</span>
+                            <span>2 bath</span>
+                            <span>•</span>
+                            <span>1,907 sqft</span>
+                            <span>•</span>
+                            <span>0.18 acres</span>
+                        </div>
+                    </div>
+                    <div class="property-price">$570,000</div>
+                </div>
+                <div class="property-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Price/sqft</span>
+                        <span class="detail-value good">$298</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Walk to Downtown</span>
+                        <span class="detail-value">10 min</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">STR Name</span>
+                        <span class="detail-value bad">"The Hoppy Haus"</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Workshop</span>
+                        <span class="detail-value good">Detached building</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Taxes</span>
+                        <span class="detail-value">$8,240/yr</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">STR Status</span>
+                        <span class="detail-value bad">Currently Active</span>
+                    </div>
+                </div>
+                <div class="property-notes">
+                    <strong>Consideration:</strong> Best price per sqft at $298. Has a detached workshop building. However, this is
+                    currently an active STR which means: (1) STR furnishings/decor may not be your style, (2) you'd be surrounded
+                    by STR guests until transition, (3) renovated for rentals not primary residence living.
+                </div>
+                <div class="property-links">
+                    <a href="https://www.zillow.com/homedetails/333-W-Burbank-St-Fredericksburg-TX-78624/82686871_zpid/" target="_blank" class="property-link">View on Zillow</a>
+                </div>
+            </div>
+
+            <!-- 112 W Mulberry - STR -->
+            <div class="property-card str" style="position: relative;">
+                <div class="property-header">
+                    <div>
+                        <h3 class="property-name">112 W Mulberry St</h3>
+                        <div class="property-specs">
+                            <span>3 bed</span>
+                            <span>•</span>
+                            <span>2 bath</span>
+                            <span>•</span>
+                            <span>1,776 sqft</span>
+                            <span>•</span>
+                            <span>0.32 acres</span>
+                        </div>
+                    </div>
+                    <div class="property-price">$540,000</div>
+                </div>
+                <div class="property-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Price/sqft</span>
+                        <span class="detail-value good">$304</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Walk to Downtown</span>
+                        <span class="detail-value good">8 min</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Lot Size</span>
+                        <span class="detail-value good">Largest (0.32 ac)</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Workshop</span>
+                        <span class="detail-value good">Existing shed</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">STR Status</span>
+                        <span class="detail-value bad">Currently Active</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Zoning</span>
+                        <span class="detail-value">Residential</span>
+                    </div>
+                </div>
+                <div class="property-notes">
+                    <strong>Consideration:</strong> Largest lot of all properties (0.32 acres). Has existing workshop/shed structure.
+                    Good walkability. However, like Burbank, it's currently an active STR so you'd need to transition it and
+                    potentially deal with STR neighbor density in the area.
+                </div>
+                <div class="property-links">
+                    <a href="https://www.zillow.com/homedetails/112-W-Mulberry-St-Fredericksburg-TX-78624/82687316_zpid/" target="_blank" class="property-link">View on Zillow</a>
+                </div>
+            </div>
+
+            <!-- 809 N Edison -->
+            <div class="property-card">
+                <div class="property-header">
+                    <div>
+                        <h3 class="property-name">809 N Edison St</h3>
+                        <div class="property-specs">
+                            <span>3 bed</span>
+                            <span>•</span>
+                            <span>2 bath</span>
+                            <span>•</span>
+                            <span>1,428 sqft</span>
+                        </div>
+                    </div>
+                    <div class="property-price">$630,000</div>
+                </div>
+                <div class="property-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Price/sqft</span>
+                        <span class="detail-value bad">$441</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Walk to Downtown</span>
+                        <span class="detail-value">12 min</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">STR Status</span>
+                        <span class="detail-value good">Not an STR</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Workshop</span>
+                        <span class="detail-value caution">No space</span>
+                    </div>
+                </div>
+                <div class="property-notes">
+                    <strong>Analysis:</strong> Recently renovated but significantly overpriced at $441/sqft (highest of all 5).
+                    No workshop potential. Furthest from downtown. The renovation premium doesn't justify the cost compared to alternatives.
+                </div>
+                <div class="property-links">
+                    <a href="https://www.zillow.com/homedetails/809-N-Edison-St-Fredericksburg-TX-78624/82686982_zpid/" target="_blank" class="property-link">View on Zillow</a>
+                </div>
+            </div>
+
+            <!-- 103 W Centre -->
+            <div class="property-card">
+                <div class="property-header">
+                    <div>
+                        <h3 class="property-name">103 W Centre St</h3>
+                        <div class="property-specs">
+                            <span style="color: #ef4444; font-weight: 600;">2 bed</span>
+                            <span>•</span>
+                            <span style="color: #ef4444; font-weight: 600;">1 bath</span>
+                            <span>•</span>
+                            <span>1,008 sqft</span>
+                        </div>
+                    </div>
+                    <div class="property-price">$465,000</div>
+                </div>
+                <div class="property-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Price/sqft</span>
+                        <span class="detail-value bad">$461</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Walk to Downtown</span>
+                        <span class="detail-value good">6 min</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Guest Bedroom</span>
+                        <span class="detail-value bad">No - only 2 bed</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Workshop</span>
+                        <span class="detail-value bad">No potential</span>
+                    </div>
+                </div>
+                <div class="property-notes">
+                    <strong>Does NOT meet requirements:</strong> Only 2 bedrooms and 1 bathroom - no guest bedroom possible.
+                    Smallest property. Highest price per sqft. While closest to downtown, it fails the basic requirements.
+                </div>
+                <div class="property-links">
+                    <a href="https://www.zillow.com/homedetails/103-W-Centre-St-Fredericksburg-TX-78624/82686943_zpid/" target="_blank" class="property-link">View on Zillow</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- STR Neighborhood Analysis -->
+        <section class="str-section">
+            <h2>⚠️ STR Neighborhood Analysis</h2>
+            <p><strong>Market Overview:</strong> Fredericksburg has approximately 2,000-3,400 active short-term rental listings, making it one of the highest STR-density markets in Texas Hill Country relative to its population.</p>
+            <p><strong>Properties Currently Operating as STRs:</strong></p>
+            <ul style="margin-left: 20px; margin-top: 8px;">
+                <li><strong>333 W Burbank St</strong> - "The Hoppy Haus" - Active STR</li>
+                <li><strong>112 W Mulberry St</strong> - Active STR listing</li>
+            </ul>
+            <p style="margin-top: 12px;"><strong>Implications:</strong> 2 of the 5 properties (40%) are currently active STRs. This means neighbors may also be STRs. The N Adams area appears to have fewer STRs based on listing data, which aligns with the recommendation.</p>
+            <p style="margin-top: 8px;"><strong>Regulation:</strong> Fredericksburg has relatively lenient STR regulations compared to other Texas cities, which has contributed to high STR density.</p>
+        </section>
+
+        <!-- Ranking Table -->
+        <section class="ranking-section">
+            <h2 class="section-title">Final Rankings</h2>
+            <table class="ranking-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Property</th>
+                        <th>Price</th>
+                        <th>$/sqft</th>
+                        <th>Walk Time</th>
+                        <th>Workshop</th>
+                        <th>STR?</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="rank-badge rank-1">1</span></td>
+                        <td><strong>611 N Adams St</strong></td>
+                        <td>$544,900</td>
+                        <td>$341</td>
+                        <td>6 min</td>
+                        <td style="color: #22c55e;">✓ Room for</td>
+                        <td style="color: #22c55e;">No</td>
+                    </tr>
+                    <tr>
+                        <td><span class="rank-badge rank-2">2</span></td>
+                        <td>112 W Mulberry St</td>
+                        <td>$540,000</td>
+                        <td>$304</td>
+                        <td>8 min</td>
+                        <td style="color: #22c55e;">✓ Existing</td>
+                        <td style="color: #ef4444;">Yes</td>
+                    </tr>
+                    <tr>
+                        <td><span class="rank-badge rank-3">3</span></td>
+                        <td>333 W Burbank St</td>
+                        <td>$570,000</td>
+                        <td>$298</td>
+                        <td>10 min</td>
+                        <td style="color: #22c55e;">✓ Detached</td>
+                        <td style="color: #ef4444;">Yes</td>
+                    </tr>
+                    <tr>
+                        <td><span class="rank-badge rank-4">4</span></td>
+                        <td>809 N Edison St</td>
+                        <td>$630,000</td>
+                        <td>$441</td>
+                        <td>12 min</td>
+                        <td style="color: #ef4444;">✗ None</td>
+                        <td style="color: #22c55e;">No</td>
+                    </tr>
+                    <tr>
+                        <td><span class="rank-badge rank-5">5</span></td>
+                        <td>103 W Centre St</td>
+                        <td>$465,000</td>
+                        <td>$461</td>
+                        <td>6 min</td>
+                        <td style="color: #ef4444;">✗ None</td>
+                        <td style="color: #22c55e;">No</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p style="margin-top: 12px; font-size: 0.875rem; color: #64748b; text-align: center;">
+                Note: 103 W Centre St ranked last due to not meeting basic requirements (only 2 bed/1 bath).
+            </p>
+        </section>
+
+        <!-- Footer -->
+        <footer class="report-footer">
+            <p>Analysis prepared for property search in Fredericksburg, TX</p>
+            <p>Data sources: Zillow, Compass, Coldwell Banker, MLS listings</p>
+            <p>Generated February 11, 2026</p>
+        </footer>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        // Property data
+        const properties = [
+            { id: 1, name: "809 N Edison", lat: 30.2863815, lng: -98.8726407, type: "property", label: "1" },
+            { id: 2, name: "333 W Burbank", lat: 30.2861168, lng: -98.868548, type: "str", label: "STR" },
+            { id: 3, name: "611 N Adams", lat: 30.2795397, lng: -98.8673542, type: "recommended", label: "★" },
+            { id: 4, name: "112 W Mulberry", lat: 30.2842067, lng: -98.8634957, type: "str", label: "STR" },
+            { id: 5, name: "103 W Centre", lat: 30.2803664, lng: -98.8669173, type: "property", label: "5" }
+        ];
+
+        const downtown = { lat: 30.2752011, lng: -98.8719843 };
+
+        // Initialize map
+        const map = L.map('map', {
+            center: [30.2825, -98.868],
+            zoom: 15,
+            scrollWheelZoom: true
+        });
+
+        // Add tile layer
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap © CARTO',
+            subdomains: 'abcd',
+            maxZoom: 20
+        }).addTo(map);
+
+        // Marker colors
+        const colors = {
+            property: '#3b82f6',
+            str: '#ef4444',
+            recommended: '#22c55e',
+            downtown: '#8b5cf6'
+        };
+
+        // Add property markers
+        properties.forEach(p => {
+            const icon = L.divIcon({
+                className: 'custom-marker-wrapper',
+                html: `<div class="custom-marker marker-${p.type}">${p.label}</div>`,
+                iconSize: [32, 32],
+                iconAnchor: [16, 16]
+            });
+
+            L.marker([p.lat, p.lng], { icon: icon })
+                .bindPopup(`<strong>${p.name}</strong>`)
+                .addTo(map);
+        });
+
+        // Add downtown marker
+        const downtownIcon = L.divIcon({
+            className: 'custom-marker-wrapper',
+            html: `<div class="custom-marker marker-downtown">★</div>`,
+            iconSize: [32, 32],
+            iconAnchor: [16, 16]
+        });
+
+        L.marker([downtown.lat, downtown.lng], { icon: downtownIcon })
+            .bindPopup('<strong>Downtown Center</strong><br>Reference point for walking distances')
+            .addTo(map);
+
+        // Fit bounds
+        const bounds = L.latLngBounds([
+            [downtown.lat, downtown.lng],
+            ...properties.map(p => [p.lat, p.lng])
+        ]);
+        map.fitBounds(bounds, { padding: [30, 30] });
+    </script>
+</body>
+</html>
